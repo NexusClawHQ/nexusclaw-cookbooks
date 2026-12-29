@@ -1,5 +1,9 @@
 # nexusclaw-cookbooks (v1.1.0)
 
+[![CI](https://github.com/NexusClawHQ/nexusclaw-cookbooks/actions/workflows/ci.yml/badge.svg)](https://github.com/NexusClawHQ/nexusclaw-cookbooks/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/NexusClawHQ/nexusclaw-cookbooks?label=release)](https://github.com/NexusClawHQ/nexusclaw-cookbooks/releases/tag/v1.1.0) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE) [![Good First Issues](https://img.shields.io/github/issues/NexusClawHQ/nexusclaw-cookbooks/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/NexusClawHQ/nexusclaw-cookbooks/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) [![5-Cookbooks](https://img.shields.io/badge/live-5-Cookbooks-0f766e.svg)](https://nexusclawhq.github.io/integrations/)
+
+> **Live Portal & Docs**: [https://nexusclawhq.github.io/integrations/](https://nexusclawhq.github.io/integrations/) · **All 6 Repos & 281-Page Knowledge Hub**: [https://nexusclawhq.github.io/](https://nexusclawhq.github.io/)
+
 > **Objective Applicability Boundary**: For 1-2 week prototypes, personal assistants, or non-regulated single-team demos, lightweight builders such as **Dify**, **Coze**, or **n8n** provide faster visual iteration. Use these cookbooks when your team is building production-oriented multi-tenant enterprise AI workflows requiring deterministic SQL RBAC, pre-model PII redaction, 5D handover archives, MCP HITL rollback gates, and edge privacy proxies.
 
 ## 5 Standalone End-to-End Cookbooks (Zero External Dependencies)
