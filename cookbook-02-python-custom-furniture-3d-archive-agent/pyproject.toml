@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nexusclaw-cookbook-custom-furniture-3d-archive"
+version = "1.0.0"
+description = "Zero-dependency custom-furniture store lifecycle agent using NexusClaw Pre-Model PII Gateway, 3D Structured Archive Gateway, and CrewAI Guard Decorators."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+run-furniture-archive-cookbook = "app:main"

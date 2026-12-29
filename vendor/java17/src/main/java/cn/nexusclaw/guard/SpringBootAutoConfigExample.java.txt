@@ -1,0 +1,147 @@
+/*
+ * Copy-paste Spring Boot 3.x + Spring AI / Spring AI Alibaba Auto-Configuration Template.
+ *
+ * Rename this file to NexusClawSpringAiAutoConfiguration.java inside your Spring Boot
+ * service once spring-ai-core (or spring-ai-alibaba-starter) is on your classpath.
+ * cn.nexusclaw:nexusclaw-guard itself has ZERO Spring compile dependencies.
+ */
+package com.example.enterprise.ai.config;
+
+import cn.nexusclaw.guard.FiveLayerRbacSqlGateway;
+import cn.nexusclaw.guard.HitlWriteGate;
+import cn.nexusclaw.guard.PreModelPiiGateway;
+import cn.nexusclaw.guard.SpringAiGovernanceInterceptor;
+import cn.nexusclaw.guard.StructuredArchiveGateway;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
+import org.springframework.ai.chat.client.advisor.api.AdvisedResponse;
+import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisorChain;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+import java.util.Map;
+
+@Configuration
+public class NexusClawSpringAiAutoConfiguration {
+
+    @Bean
+    public PreModelPiiGateway preModelPiiGateway() {
+        return new PreModelPiiGateway();
+    }
+
+    @Bean
+    public FiveLayerRbacSqlGateway fiveLayerRbacSqlGateway() {
+        return new FiveLayerRbacSqlGateway();
+    }
+
+    @Bean
+    public HitlWriteGate hitlWriteGate() {
+        return new HitlWriteGate();
+    }
+
+    @Bean
+    public StructuredArchiveGateway structuredArchiveGateway() {
+        return new StructuredArchiveGateway();
+    }
+
+    @Bean
+    public SpringAiGovernanceInterceptor nexusClawGovernanceInterceptor(
+            PreModelPiiGateway piiGateway,
+            FiveLayerRbacSqlGateway sqlGateway,
+            HitlWriteGate hitlWriteGate,
+            StructuredArchiveGateway archiveGateway
+    ) {
+        return new SpringAiGovernanceInterceptor(
+                piiGateway, sqlGateway, hitlWriteGate, archiveGateway
+        );
+    }
+
+    /**
+     * Spring AI / Spring AI Alibaba CallAroundAdvisor bridging ChatClient calls
+     * through NexusClaw's pre-model PII redaction and post-model role-scoped restore.
+     */
+    @Bean
+    public CallAroundAdvisor nexusClawPiiCallAroundAdvisor(
+            SpringAiGovernanceInterceptor interceptor
+    ) {
+        return new CallAroundAdvisor() {
+            @Override
+            public String getName() {
+                return "NexusClawPiiGovernanceAdvisor";
+            }
+
+            @Override
+            public int getOrder() {
+                return 0; // Run before outbound LLM transport
+            }
+
+            @Override
+            public AdvisedResponse aroundCall(
+                    AdvisedRequest advisedRequest,
+                    CallAroundAdvisorChain chain
+            ) {
+                Map<String, Object> ctxMap = advisedRequest.adviseContext();
+                String sessionId = String.valueOf(ctxMap.getOrDefault("nexusclaw.sessionId", "default-session"));
+                String principalId = String.valueOf(ctxMap.getOrDefault("nexusclaw.principalId", "anonymous"));
+                String orgId = String.valueOf(ctxMap.getOrDefault("nexusclaw.orgId", "ORG-DEFAULT"));
+                PreModelPiiGateway.PiiRole role = (PreModelPiiGateway.PiiRole) ctxMap.getOrDefault(
+                        "nexusclaw.piiRole", PreModelPiiGateway.PiiRole.FRONTLINE_AGENT
+                );
+
+                SpringAiGovernanceInterceptor.ModelCallContext guardCtx =
+                        new SpringAiGovernanceInterceptor.ModelCallContext(
+                                sessionId,
+                                principalId,
+                                orgId,
+                                role,
+                                advisedRequest.systemText(),
+                                advisedRequest.userText()
+                        );
+
+                // 1. Pre-model deterministic PII redaction
+                SpringAiGovernanceInterceptor.ModelCallDecision pre =
+                        interceptor.beforeModelCall(guardCtx);
+
+                AdvisedRequest sanitizedRequest = AdvisedRequest.from(advisedRequest)
+                        .systemText(pre.sanitizedSystemPrompt)
+                        .userText(pre.sanitizedUserPrompt)
+                        .build();
+
+                // 2. Call downstream ChatModel (DashScope / OpenAI / vLLM / Bedrock)
+                AdvisedResponse rawResponse = chain.nextAroundCall(sanitizedRequest);
+                if (rawResponse.response() == null || rawResponse.response().getResult() == null) {
+                    return rawResponse;
+                }
+
+                // 3. Post-model role-scoped PII restoration/masking
+                String llmText = rawResponse.response().getResult().getOutput().getText();
+                SpringAiGovernanceInterceptor.ModelResponseDecision post =
+                        interceptor.afterModelCall(guardCtx, llmText);
+
+                ChatResponse governedChatResponse = new ChatResponse(
+                        List.of(new Generation(new AssistantMessage(post.governedResponse)))
+                );
+                return new AdvisedResponse(governedChatResponse, rawResponse.adviseContext());
+            }
+        };
+    }
+
+    /**
+     * Wire the governance advisor into Spring AI / Spring AI Alibaba ChatClient.
+     */
+    @Bean
+    public ChatClient governedEnterpriseChatClient(
+            ChatModel chatModel,
+            CallAroundAdvisor nexusClawPiiCallAroundAdvisor
+    ) {
+        return ChatClient.builder(chatModel)
+                .defaultAdvisors(nexusClawPiiCallAroundAdvisor)
+                .build();
+    }
+}

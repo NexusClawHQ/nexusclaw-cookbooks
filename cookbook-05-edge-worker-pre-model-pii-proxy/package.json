@@ -1,0 +1,14 @@
+{
+  "name": "nexusclaw-cookbook-edge-worker-pii-proxy",
+  "version": "1.0.0",
+  "description": "Zero-dependency Web-Standard Cloudflare/Vercel Edge Worker intercepting OpenAI /v1/chat/completions with pre-model PII tokenization and role-scoped restoration.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {}
+}

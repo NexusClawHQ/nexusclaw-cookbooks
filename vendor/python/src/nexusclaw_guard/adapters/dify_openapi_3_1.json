@@ -1,0 +1,187 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NexusClaw Guard Governance API (Dify Custom Tool)",
+    "version": "1.0.0",
+    "description": "Deterministic zero-dependency enterprise AI agent security governance endpoints for Dify workflows: Pre-Model PII Redaction, 5-Layer RBAC SQL Firewall, HITL Write Proposal & TOCTOU Pinning, and 3D Structured Business Entity Archiving.",
+    "license": {
+      "name": "Apache-2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8787",
+      "description": "Local or private VPC NexusClaw Guard WSGI server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-NexusClaw-Api-Key"
+      }
+    },
+    "schemas": {
+      "Principal": {
+        "type": "object",
+        "required": ["user_id", "role", "org_id"],
+        "properties": {
+          "user_id": { "type": "string" },
+          "role": { "type": "string" },
+          "org_id": { "type": "string" },
+          "region_id": { "type": ["string", "null"] },
+          "store_id": { "type": ["string", "null"] },
+          "oauth_scopes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "PiiRedactRequest": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Raw text or JSON string to scan and redact prior to LLM invocation."
+          },
+          "session_id": {
+            "type": "string",
+            "description": "Optional vault session identifier for deterministic token reuse."
+          },
+          "restore_preview_role": {
+            "type": "string",
+            "enum": ["admin_compliance", "regional_manager", "frontline_agent"],
+            "description": "Optional role to preview scoped vault restoration."
+          }
+        }
+      },
+      "SqlValidateRequest": {
+        "type": "object",
+        "required": ["sql", "principal"],
+        "properties": {
+          "sql": { "type": "string" },
+          "principal": { "$ref": "#/components/schemas/Principal" },
+          "action": { "type": "string", "default": "SELECT" },
+          "dialect": {
+            "type": "string",
+            "enum": ["postgresql", "maxcompute", "clickhouse"],
+            "description": "Optional dialect for parameterized scoped view rewriting."
+          },
+          "params": { "type": "object" }
+        }
+      },
+      "HitlProposeRequest": {
+        "type": "object",
+        "required": ["tool_name", "params", "principal"],
+        "properties": {
+          "tool_name": { "type": "string" },
+          "params": { "type": "object" },
+          "principal": { "$ref": "#/components/schemas/Principal" },
+          "pinned_etags": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "execute_if_allowed": { "type": "boolean", "default": false },
+          "idempotency_key": { "type": "string" }
+        }
+      },
+      "ArchiveRecordRequest": {
+        "type": "object",
+        "required": ["org_id", "store_or_region_id", "customer_id", "actor_role", "stage", "payload"],
+        "properties": {
+          "org_id": { "type": "string" },
+          "store_or_region_id": { "type": "string" },
+          "customer_id": { "type": "string" },
+          "actor_role": { "type": "string" },
+          "stage": { "type": "string" },
+          "payload": { "type": "object" },
+          "parent_record_id": { "type": ["string", "null"] },
+          "principal": { "$ref": "#/components/schemas/Principal" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/pii/redact": {
+      "post": {
+        "operationId": "redactPiiPreModel",
+        "summary": "Redact and tokenize PII before sending payloads to an LLM",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PiiRedactRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Redacted payload with deterministic typed vault tokens and SHA-256 receipt"
+          },
+          "400": { "description": "Invalid request payload" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/sql/validate": {
+      "post": {
+        "operationId": "validateScopedSql",
+        "summary": "Evaluate SQL through 5-layer RBAC firewall and optionally rewrite with parameterized views",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SqlValidateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "SQL allowed (and optionally rewritten with bound parameters)" },
+          "403": { "description": "SQL blocked with exact 5-layer denial trace" },
+          "400": { "description": "Invalid request payload" }
+        }
+      }
+    },
+    "/hitl/propose": {
+      "post": {
+        "operationId": "proposeHitlWrite",
+        "summary": "Evaluate 4-tier write risk policy and issue a SHA-256 TOCTOU-bound HITL approval ticket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HitlProposeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Proposal ticket created (or auto-executed for L1/L2 tier)" },
+          "403": { "description": "Hard-denied by L4 policy cap or missing OAuth scope" },
+          "400": { "description": "Invalid request payload" }
+        }
+      }
+    },
+    "/archive/record": {
+      "post": {
+        "operationId": "recordStructuredArchive",
+        "summary": "Append an immutable version-hashed 3D business entity archive artifact",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ArchiveRecordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Artifact archived with immutable version hash and ledger seal" },
+          "403": { "description": "Cross-org, cross-store, or role-impersonation write denied" },
+          "400": { "description": "Invalid request payload" }
+        }
+      }
+    }
+  }
+}

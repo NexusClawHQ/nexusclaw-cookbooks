@@ -1,0 +1,15 @@
+{
+  "name": "nexusclaw-cookbook-mcp-hitl-discount-approver",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js 24 B2B discount approval agent combining node:sqlite with a real spawned @nexusclaw/mcp-hitl-write-gate stdio server.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node app.mjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {}
+}
