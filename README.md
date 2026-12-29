@@ -4,6 +4,14 @@
 
 > **Live Portal & Docs**: [https://nexusclawhq.github.io/integrations/](https://nexusclawhq.github.io/integrations/) · **All 6 Repos & 281-Page Knowledge Hub**: [https://nexusclawhq.github.io/](https://nexusclawhq.github.io/)
 
+<!-- ORG-CALLOUT:nexusclaw-cookbooks -->
+> **Part of the [NexusClaw AI-Native Enterprise Organizational Operating System](https://nexusclawhq.github.io/)**
+>
+> **Why this repo exists inside the Org OS**: Abstract architecture diagrams rarely survive contact with real store handovers or regional P&L spreadsheets. `nexusclaw-cookbooks` translates the **NexusClaw AI-Native Org OS** into **5 standalone, zero-dependency end-to-end operating blueprints**—covering 6-role showroom-to-factory handover in custom manufacturing, 7-region sales BI over scoped data-warehouse views in medical devices, MCP exception-only discount approvals with TOCTOU checks and rollback, Java 17 Spring AI ERP guards, and Web-Standards edge privacy proxies.
+>
+> **Explore the full Org OS**: [10-Role Day-in-the-Life Theater](https://nexusclawhq.github.io/roles/) | [CEO/COO Wait-Cost Calculator & AI-Org Simulator (#21-#22)](https://nexusclawhq.github.io/tools-v10/) | [Org-OS Whitepaper & 5 Software Comparisons](https://nexusclawhq.github.io/org-os/) | [FLG-21 Org-Latency Benchmark](https://nexusclawhq.github.io/reports/flg21-org-bottleneck-benchmark-en.html)
+<!-- /ORG-CALLOUT:nexusclaw-cookbooks -->
+
 > **Objective Applicability Boundary**: For 1-2 week prototypes, personal assistants, or non-regulated single-team demos, lightweight builders such as **Dify**, **Coze**, or **n8n** provide faster visual iteration. Use these cookbooks when your team is building production-oriented multi-tenant enterprise AI workflows requiring deterministic SQL RBAC, pre-model PII redaction, 5D handover archives, MCP HITL rollback gates, and edge privacy proxies.
 
 ## 5 Standalone End-to-End Cookbooks (Zero External Dependencies)
