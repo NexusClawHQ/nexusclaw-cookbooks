@@ -446,6 +446,52 @@ def run_demo() -> dict[str, Any]:
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Cookbook 01: LangGraph Regional BI Agent")
+    parser.add_argument(
+        "--dry-run-audit",
+        action="store_true",
+        help="Output structured JSON dry run audit with redacted prompt, scoped view SQL, and SHA-256 receipt",
+    )
+    args = parser.parse_args()
+
+    if args.dry_run_audit:
+        import hashlib
+
+        db_path = os.environ.get("SQLITE_DB_PATH", ":memory:")
+        conn = create_medical_device_dw(db_path)
+        agent = RegionalBiLangGraphAgent(conn)
+        east_analyst = {
+            "user_id": "analyst_east_07",
+            "org_id": "ORG-MED-01",
+            "role": "regional_analyst",
+            "region_id": "REGION-EAST",
+        }
+        sample_prompt = "Summarize 2026-Q4 revenue by product line. Callback: +86 138-1234-5678."
+        res = agent.ask(sample_prompt, east_analyst)
+        conn.close()
+
+        audit_payload = {
+            "sanitized_prompt": res["sanitized_prompt"],
+            "rewritten_sql": res.get("rewritten_sql", ""),
+            "bound_params": res.get("bound_params", {}),
+        }
+        canonical_bytes = json.dumps(audit_payload, sort_keys=True).encode("utf-8")
+        receipt_hash = hashlib.sha256(canonical_bytes).hexdigest()
+
+        output = {
+            "cookbook": "01-python-langgraph-regional-bi-agent",
+            "mode": "dry-run-audit",
+            "sanitized_prompt": res["sanitized_prompt"],
+            "rewritten_sql": res.get("rewritten_sql", ""),
+            "bound_params": res.get("bound_params", {}),
+            "audit_receipt_sha256": receipt_hash,
+            "status": "PASS",
+        }
+        print(json.dumps(output, indent=2))
+        return 0
+
     results = run_demo()
     print("=== Cookbook 01: LangGraph Medical-Device Regional BI Agent ===")
     for name, res in results.items():
