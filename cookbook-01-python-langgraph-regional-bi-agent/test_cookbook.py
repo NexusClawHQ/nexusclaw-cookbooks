@@ -121,6 +121,20 @@ class TestRegionalBiCookbook(unittest.TestCase):
         self.assertFalse(summary["blocked_abs_tautology"]["allowed"])
         self.assertFalse(summary["blocked_rebate_cost_exfil"]["allowed"])
 
+    def test_cli_dry_run_audit_subprocess(self) -> None:
+        import subprocess
+        import json
+        cmd = [sys.executable, "app.py", "--dry-run-audit"]
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["cookbook"], "01-python-langgraph-regional-bi-agent")
+        self.assertEqual(data["mode"], "dry-run-audit")
+        self.assertNotIn("138-1234-5678", data["sanitized_prompt"])
+        self.assertIn("[PII_CN_PHONE_01]", data["sanitized_prompt"])
+        self.assertIn("SELECT", data["rewritten_sql"])
+        self.assertEqual(data["bound_params"], {"org_id": "ORG-MED-01", "region_id": "REGION-EAST"})
+        self.assertEqual(len(data["audit_receipt_sha256"]), 64)
+
 
 if __name__ == "__main__":
     unittest.main()
